@@ -1,0 +1,585 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+  <title>Fast Food Fiesta | Premium Cravings</title>
+
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Poppins:wght@300;400;600;700&display=swap" rel="stylesheet">
+
+  <!-- Leaflet CSS -->
+  <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css"
+    integrity="sha256-p4NxAoJBhIIN+hmNHrzRCf9tD/miZyoHS5obTRR9BMY=" crossorigin=""/>
+
+  <style>
+    /* ---------- Variables & Reset ---------- */
+    :root{
+      --primary: #ff3f34;
+      --accent: #44bd32;
+      --mcd: #fbc531;
+      --bg: #f7f9fc;
+      --card: #fff;
+      --text: #2d3436;
+      --muted: #636e72;
+      --radius: 14px;
+      --nav-h: 70px;
+      --glass: rgba(255,255,255,0.85);
+      --transition: 0.28s cubic-bezier(.25,.8,.25,1);
+    }
+    [data-theme="dark"]{
+      --bg: #121317;
+      --card: #1f2226;
+      --text: #e6eef3;
+      --muted: #a6b0b6;
+      --glass: rgba(15,18,20,0.6);
+    }
+    *{box-sizing:border-box;margin:0;padding:0;}
+    html{scroll-behavior:smooth;}
+    body{
+      font-family: 'Poppins', sans-serif;
+      background:var(--bg);
+      color:var(--text);
+      line-height:1.5;
+      -webkit-font-smoothing:antialiased;
+      -moz-osx-font-smoothing:grayscale;
+    }
+
+    /* ---------- Header / Nav ---------- */
+    header{
+      position:sticky;top:0;z-index:1000;
+      height:var(--nav-h);
+      backdrop-filter: blur(8px);
+      background:var(--glass);
+      display:flex;align-items:center;
+      border-bottom:1px solid rgba(0,0,0,0.06);
+    }
+    nav{
+      width:100%;max-width:1200px;margin:0 auto;display:flex;
+      justify-content:space-between;align-items:center;padding:0 20px;
+    }
+    .logo{display:flex;gap:8px;align-items:center;font-weight:800;font-size:1.25rem;color:var(--primary)}
+    .logo small{font-weight:600;color:var(--text);margin-left:3px;font-size:0.95rem}
+    .navbar-links{display:flex;gap:22px;align-items:center;list-style:none}
+    .navbar-links a{color:var(--text);text-decoration:none;font-weight:600}
+    .navbar-links a:hover{color:var(--primary)}
+    .controls{display:flex;gap:12px;align-items:center}
+    .theme-toggle{width:42px;height:42px;border-radius:50%;border:2px solid rgba(0,0,0,0.08);
+      display:flex;align-items:center;justify-content:center;background:none;cursor:pointer;font-size:1.05rem;transition:var(--transition)}
+    .hamburger{display:none;background:none;border:none;font-size:1.6rem;cursor:pointer}
+
+    /* ---------- Hero ---------- */
+    .hero{
+      min-height:60vh;display:flex;align-items:center;justify-content:center;text-align:center;
+      background: url('https://images.unsplash.com/photo-1550547660-d9450f859349?q=80&w=2000&auto=format&fit=crop') center/cover no-repeat;
+      position:relative;color:white;padding:60px 20px;
+    }
+    .hero::before{content:'';position:absolute;inset:0;background:linear-gradient(135deg, rgba(0,0,0,0.7), rgba(0,0,0,0.35));}
+    .hero-inner{position:relative;z-index:2;max-width:900px}
+    .hero h1{font-size:2.6rem;line-height:1.05;margin-bottom:12px;font-weight:800;text-shadow:0 6px 20px rgba(0,0,0,0.4)}
+    .hero p{opacity:0.95;font-size:1.05rem;margin-bottom:18px}
+    .hero .btns{display:flex;gap:12px;justify-content:center;flex-wrap:wrap}
+    .btn{padding:12px 20px;border-radius:999px;border:none;cursor:pointer;font-weight:700;box-shadow:0 8px 30px rgba(0,0,0,0.15);transition:transform var(--transition)}
+    .btn:active{transform:translateY(1px)}
+    .jb{background:#e84118;color:white}
+    .mc{background:var(--mcd);color:#2f3640}
+    .mi{background:var(--accent);color:white}
+
+    /* ---------- Sections ---------- */
+    .section{padding:56px 20px}
+    .container{max-width:1200px;margin:0 auto}
+    .section-header{text-align:center;margin-bottom:28px}
+    .section-header h2{font-size:1.9rem;margin-bottom:8px}
+    .section-header p{color:var(--muted)}
+
+    /* ---------- Map ---------- */
+    .map-wrapper{border-radius:var(--radius);overflow:hidden;box-shadow:0 14px 40px rgba(2,6,23,0.12);background:var(--card)}
+    #map{height:420px;width:100%}
+
+    .location-controls{display:flex;justify-content:center;margin:14px 0 20px}
+    .btn-locate{padding:10px 16px;border-radius:999px;border:none;background:var(--text);color:var(--card);cursor:pointer;font-weight:700;display:flex;gap:8px;align-items:center}
+    .btn-locate[disabled]{opacity:0.6;cursor:default}
+
+    /* ---------- Menu Grid & Cards ---------- */
+    .menu-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(260px,1fr));gap:22px}
+    .menu-card{background:var(--card);border-radius:12px;overflow:hidden;display:flex;flex-direction:column;box-shadow:0 8px 30px rgba(2,6,23,0.06);border:1px solid rgba(0,0,0,0.04)}
+    .menu-card .img{aspect-ratio:4/3;overflow:hidden;cursor:pointer}
+    .menu-card img{width:100%;height:100%;object-fit:cover;transition:transform 0.5s}
+    .menu-card .img:hover img{transform:scale(1.06)}
+    .menu-card .content{padding:14px;display:flex;flex-direction:column;gap:10px;flex:1}
+    .menu-card h3{font-size:1.05rem;margin-bottom:4px}
+    .menu-card p{color:var(--muted);font-size:0.92rem;flex:1}
+    .card-footer{display:flex;justify-content:space-between;align-items:center;margin-top:10px}
+    .price{color:var(--primary);font-weight:800}
+    .add-btn{width:38px;height:38px;border-radius:50%;display:inline-flex;align-items:center;justify-content:center;border:none;background:var(--text);color:var(--card);cursor:pointer;font-weight:700}
+    .add-btn:hover{transform:rotate(10deg)}
+    
+    /* Brand accents */
+    #mcdonalds .price, #mcdonalds h2::after {color:var(--mcd)}
+    #manginasal .price, #manginasal h2::after {color:var(--accent)}
+    #jollibee .price, #jollibee h2::after {color:#e84118}
+
+    /* ---------- Search ---------- */
+    .search-wrapper{display:flex;justify-content:center;margin-top:12px}
+    .search-bar{width:100%;max-width:420px;padding:12px 16px 12px 44px;border-radius:999px;border:2px solid rgba(0,0,0,0.06);background:var(--card);font-size:0.98rem}
+    .search-icon{position:relative;left:32px;margin-right:auto;color:var(--muted)}
+
+    /* ---------- Modal & Toast ---------- */
+    .modal{display:none;position:fixed;inset:0;background:rgba(0,0,0,0.75);align-items:center;justify-content:center;z-index:3000;padding:18px}
+    .modal img{max-width:100%;max-height:86vh;border-radius:10px;box-shadow:0 30px 60px rgba(0,0,0,0.6)}
+    .toast{position:fixed;right:24px;bottom:24px;background:var(--text);color:var(--card);padding:12px 18px;border-radius:999px;box-shadow:0 20px 50px rgba(0,0,0,0.2);display:flex;gap:10px;align-items:center;transform:translateY(40px);opacity:0;transition:all .4s}
+    .toast.show{transform:none;opacity:1}
+
+    /* ---------- Contact ---------- */
+    .contact-section{background:linear-gradient(135deg,#2d3436 0%, #000 100%);color:white;padding:60px 20px}
+    .contact-container{max-width:640px;margin:0 auto;text-align:center}
+    .form-group input,.form-group textarea{width:100%;padding:12px;border-radius:10px;border:1px solid rgba(255,255,255,0.15);background:rgba(255,255,255,0.04);color:white;margin-bottom:10px}
+    .btn-submit{background:var(--primary);color:white;padding:12px 18px;border-radius:10px;border:none;cursor:pointer;font-weight:700}
+
+    /* ---------- Footer ---------- */
+    footer{padding:22px 20px;text-align:center;background:var(--card);color:var(--muted)}
+
+    /* ---------- Responsive ---------- */
+    @media (max-width:900px){
+      .hero h1{font-size:2rem}
+      .navbar-links{display:none}
+      .hamburger{display:block}
+      .logo{font-size:1.05rem}
+    }
+
+    @media (max-width:520px){
+      .menu-grid{grid-template-columns:repeat(1,1fr)}
+      #map{height:320px}
+    }
+
+  </style>
+</head>
+<body data-theme="light">
+
+  <!-- Header -->
+  <header>
+    <nav>
+      <div style="display:flex;align-items:center;gap:10px">
+        <div class="logo">🍔 KAHIT SAAN<span style="color:var(--text);font-weight:700;margin-left:6px">FOOD</span></div>
+        <small style="color:var(--muted);margin-left:6px;font-weight:600">Premium cravings</small>
+      </div>
+
+      <ul class="navbar-links">
+        <li><a href="#home">Home</a></li>
+        <li><a href="#locations">Locations</a></li>
+        <li><a href="#jollibee">Jollibee</a></li>
+        <li><a href="#mcdonalds">McDonald's</a></li>
+        <li><a href="#manginasal">Mang Inasal</a></li>
+        <li><a href="#contact">Contact</a></li>
+      </ul>
+
+      <div class="controls">
+        <button id="theme-toggle" class="theme-toggle" title="Toggle theme">🌙</button>
+        <button id="hamburger" class="hamburger" aria-label="menu">☰</button>
+      </div>
+    </nav>
+  </header>
+
+  <!-- Hero -->
+  <section id="home" class="hero">
+    <div class="hero-inner">
+      <h1>Crave It. Click It. <span style="color:var(--primary)">Eat It.</span></h1>
+      <p>The ultimate menu collection of saan tayo kakain? favorites — Jollibee, McDonald's and Mang Inasal.</p>
+      <div class="btns">
+        <button class="btn jb" onclick="scrollToSection('jollibee')">Jollibee</button>
+        <button class="btn mc" onclick="scrollToSection('mcdonalds')">McDonald's</button>
+        <button class="btn mi" onclick="scrollToSection('manginasal')">Mang Inasal</button>
+      </div>
+    </div>
+  </section>
+
+  <!-- Locations / Map -->
+  <section id="locations" class="section">
+    <div class="container">
+      <div class="section-header">
+        <h2>Find Nearest Branch</h2>
+        <p>Use your location to see nearby branches (demo markers provided).</p>
+      </div>
+
+      <div class="location-controls">
+        <button id="find-me-btn" class="btn-locate">📍 Use My Location</button>
+      </div>
+
+      <div class="map-wrapper">
+        <div id="map"></div>
+      </div>
+    </div>
+  </section>
+
+  <!-- Jollibee -->
+  <section id="jollibee" class="section">
+    <div class="container">
+      <div class="section-header">
+        <h2 style="color:#e84118">Jollibee Favorites</h2>
+        <p>All-time favorites from Jollibee.</p>
+        <div class="search-wrapper" style="margin-top:12px">
+          <span class="search-icon">🔍</span>
+          <input id="search-jollibee" class="search-bar" placeholder="Search Jollibee menu...">
+        </div>
+      </div>
+
+      <div class="menu-grid" id="jollibee-grid">
+        <!-- Chickenjoy -->
+        <article class="menu-card" data-title="chickenjoy bucket">
+          <div class="img"><img src="https://images.unsplash.com/photo-1626082927389-6cd097cdc6ec?auto=format&fit=crop&w=800&q=80" alt="Chickenjoy"></div>
+          <div class="content">
+            <h3>Chickenjoy Bucket (6 pcs)</h3>
+            <p>Crispylicious, Juicylicious fried chicken bucket — perfect for sharing.</p>
+            <div class="card-footer">
+              <div class="price">₱449.00</div>
+              <button class="add-btn" onclick="addToCart('Chickenjoy Bucket')">+</button>
+            </div>
+          </div>
+        </article>
+
+        <!-- Jolly Spaghetti -->
+        <article class="menu-card" data-title="jolly spaghetti">
+          <div class="img"><img src="https://images.unsplash.com/photo-1555949258-eb67b1ef0ceb?auto=format&fit=crop&w=800&q=80" alt="Jolly Spaghetti"></div>
+          <div class="content">
+            <h3>Jolly Spaghetti</h3>
+            <p>Sweet-style sauce with chunky hotdog slices and cheese — childhood favorite.</p>
+            <div class="card-footer">
+              <div class="price">₱59.00</div>
+              <button class="add-btn" onclick="addToCart('Jolly Spaghetti')">+</button>
+            </div>
+          </div>
+        </article>
+
+        <!-- Yumburger -->
+        <article class="menu-card" data-title="yumburger">
+          <div class="img"><img src="https://images.unsplash.com/photo-1568901346375-23c9450c58cd?auto=format&fit=crop&w=800&q=80" alt="Yumburger"></div>
+          <div class="content">
+            <h3>Yumburger</h3>
+            <p>100% beef patty with special burger dressing — simple and satisfying.</p>
+            <div class="card-footer">
+              <div class="price">₱39.00</div>
+              <button class="add-btn" onclick="addToCart('Yumburger')">+</button>
+            </div>
+          </div>
+        </article>
+
+        <!-- Peach Mango Pie -->
+        <article class="menu-card" data-title="peach mango pie">
+          <div class="img"><img src="peach.jpg" alt="Peach Mango Pie"></div>
+          <div class="content">
+            <h3>Peach Mango Pie</h3>
+            <p>Crispy pastry filled with warm peach mango goodness.</p>
+            <div class="card-footer">
+              <div class="price">₱29.00</div>
+              <button class="add-btn" onclick="addToCart('Peach Mango Pie')">+</button>
+            </div>
+          </div>
+        </article>
+      </div>
+    </div>
+  </section>
+
+  <!-- McDonald's -->
+  <section id="mcdonalds" class="section" style="background:transparent">
+    <div class="container">
+      <div class="section-header">
+        <h2 style="color:var(--mcd)">McDonald's Classics</h2>
+        <p>Grab-and-go classics from McDonald's.</p>
+        <div class="search-wrapper" style="margin-top:12px">
+          <span class="search-icon">🔍</span>
+          <input id="search-mcdonalds" class="search-bar" placeholder="Search McDonald's menu...">
+        </div>
+      </div>
+
+      <div class="menu-grid" id="mcdonalds-grid">
+        <!-- Big Mac -->
+        <article class="menu-card" data-title="big mac">
+          <div class="img"><img src="https://images.unsplash.com/photo-1596662951482-0c4ba74a6df6?auto=format&fit=crop&w=1000&q=80" alt="Big Mac"></div>
+          <div class="content">
+            <h3>Big Mac</h3>
+            <p>Two beef patties, special sauce, cheese and lettuce — an icon.</p>
+            <div class="card-footer">
+              <div class="price">₱169.00</div>
+              <button class="add-btn" onclick="addToCart('Big Mac')">+</button>
+            </div>
+          </div>
+        </article>
+
+        <!-- McNuggets -->
+        <article class="menu-card" data-title="mcnuggets">
+          <div class="img"><img src="nuggets.jpg" alt="McNuggets"></div>
+          <div class="content">
+            <h3>Chicken McNuggets (6-pc)</h3>
+            <p>Golden nuggets served with BBQ or Sweet & Sour sauce.</p>
+            <div class="card-footer">
+              <div class="price">₱129.00</div>
+              <button class="add-btn" onclick="addToCart('McNuggets 6pc')">+</button>
+            </div>
+          </div>
+        </article>
+
+        <!-- Fries -->
+        <article class="menu-card" data-title="fries">
+          <div class="img"><img src="https://images.unsplash.com/photo-1630384060421-cb20d0e0649d?auto=format&fit=crop&w=1000&q=80" alt="Fries"></div>
+          <div class="content">
+            <h3>World Famous Fries (Medium)</h3>
+            <p>Golden, crispy and perfectly salted — classic side.</p>
+            <div class="card-footer">
+              <div class="price">₱75.00</div>
+              <button class="add-btn" onclick="addToCart('Fries Medium')">+</button>
+            </div>
+          </div>
+        </article>
+
+        <!-- McFloat -->
+        <article class="menu-card" data-title="mcfloat">
+          <div class="img"><img src="float.jpg" alt="McFloat"></div>
+          <div class="content">
+            <h3>McFloat</h3>
+            <p>Refreshing float for cooling down.</p>
+            <div class="card-footer">
+              <div class="price">₱89.00</div>
+              <button class="add-btn" onclick="addToCart('McFloat')">+</button>
+            </div>
+          </div>
+        </article>
+      </div>
+    </div>
+  </section>
+
+  <!-- Mang Inasal -->
+  <section id="manginasal" class="section">
+    <div class="container">
+      <div class="section-header">
+        <h2 style="color:var(--accent)">Mang Inasal Grill</h2>
+        <p>Grilled classics and local favorites.</p>
+        <div class="search-wrapper" style="margin-top:12px">
+          <span class="search-icon">🔍</span>
+          <input id="search-manginasal" class="search-bar" placeholder="Search Mang Inasal menu...">
+        </div>
+      </div>
+
+      <div class="menu-grid" id="manginasal-grid">
+        <!-- Chicken Inasal -->
+        <article class="menu-card" data-title="chicken inasal">
+          <div class="img"><img src="https://images.unsplash.com/photo-1598515214211-89d3c73ae83b?auto=format&fit=crop&w=1000&q=80" alt="Chicken Inasal"></div>
+          <div class="content">
+            <h3>Chicken Inasal (Paa)</h3>
+            <p>Grilled chicken thigh marinated in local spices — smoky and juicy.</p>
+            <div class="card-footer">
+              <div class="price">₱125.00</div>
+              <button class="add-btn" onclick="addToCart('Chicken Inasal Paa')">+</button>
+            </div>
+          </div>
+        </article>
+
+        <!-- Halo-Halo -->
+        <article class="menu-card" data-title="halo-halo">
+          <div class="img"><img src="https://images.unsplash.com/photo-1563729784474-d77dbb933a9e?auto=format&fit=crop&w=1000&q=80" alt="Halo-Halo"></div>
+          <div class="content">
+            <h3>Extra Creamy Halo-Halo</h3>
+            <p>Shaved ice with sweet beans, fruits and ube ice cream — dessert staple.</p>
+            <div class="card-footer">
+              <div class="price">₱79.00</div>
+              <button class="add-btn" onclick="addToCart('Extra Creamy Halo-Halo')">+</button>
+            </div>
+          </div>
+        </article>
+
+        <!-- Pork BBQ -->
+        <article class="menu-card" data-title="pork bbq">
+          <div class="img"><img src="pork.jpg" alt="Pork BBQ"></div>
+          <div class="content">
+            <h3>Pork BBQ (2 sticks)</h3>
+            <p>Sweet and savory grilled pork skewers, local favorite.</p>
+            <div class="card-footer">
+              <div class="price">₱99.00</div>
+              <button class="add-btn" onclick="addToCart('Pork BBQ')">+</button>
+            </div>
+          </div>
+        </article>
+      </div>
+    </div>
+  </section>
+
+  <!-- Contact -->
+  <section id="contact" class="contact-section">
+    <div class="contact-container">
+      <h2>Get in Touch</h2>
+      <p>Have a suggestion, franchise inquiry or feedback? Drop us a message.</p>
+      <form id="contact-form" style="margin-top:18px">
+        <div class="form-group"><input id="name" type="text" placeholder="Your Name" required></div>
+        <div class="form-group"><input id="email" type="email" placeholder="Your Email" required></div>
+        <div class="form-group"><textarea id="message" rows="4" placeholder="How can we help you?" required></textarea></div>
+        <button class="btn-submit" type="submit">Send Message</button>
+      </form>
+    </div>
+  </section>
+
+  <footer>
+    <p>&copy; <span id="year"></span> Kahit Saan g . All rights reserved. by Azi </p>
+    <p style="font-size:0.8rem;opacity:0.7;margin-top:6px">Salamat sa pag visit g!</p>
+  </footer>
+
+  <!-- Modal & Toast -->
+  <div class="modal" id="img-modal" onclick="closeModal()"><img id="modal-img" src="" alt="Preview"></div>
+  <div class="toast" id="toast"><span>🛒</span><span id="toast-message">Added to cart</span></div>
+
+  <!-- Leaflet JS -->
+  <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"
+    integrity="sha256-20nQCchB9co0qIjJZRGuk2/Z9VM+kNiyxNV1lvTlZBo=" crossorigin=""></script>
+
+  <script>
+    // ---------- Utilities ----------
+    document.getElementById('year').textContent = new Date().getFullYear();
+    function scrollToSection(id){document.getElementById(id).scrollIntoView({behavior:'smooth'});}
+
+    // ---------- Theme Toggle ----------
+    const themeToggle = document.getElementById('theme-toggle');
+    const rootBody = document.body;
+    if(localStorage.getItem('theme')==='dark'){ rootBody.setAttribute('data-theme','dark'); themeToggle.textContent='☀️'; }
+    themeToggle.addEventListener('click',()=>{
+      if(rootBody.getAttribute('data-theme')==='dark'){ rootBody.setAttribute('data-theme','light'); localStorage.setItem('theme','light'); themeToggle.textContent='🌙'; }
+      else{ rootBody.setAttribute('data-theme','dark'); localStorage.setItem('theme','dark'); themeToggle.textContent='☀️'; }
+    });
+
+    // ---------- Mobile Menu ----------
+    const hamburger = document.getElementById('hamburger');
+    const navLinks = document.querySelector('.navbar-links');
+    hamburger.addEventListener('click',()=>{ navLinks.style.display = navLinks.style.display==='flex' ? 'none' : 'flex'; navLinks.style.flexDirection='column'; navLinks.style.gap='18px'; navLinks.style.padding='20px'; });
+
+    // Close mobile menu when link clicked
+    document.querySelectorAll('.navbar-links a').forEach(a => a.addEventListener('click', ()=> {
+      if(window.innerWidth < 900) navLinks.style.display = 'none';
+    }));
+
+    // ---------- Image Modal ----------
+    const modal = document.getElementById('img-modal');
+    const modalImg = document.getElementById('modal-img');
+    document.querySelectorAll('.menu-card .img img').forEach(img=>{
+      img.addEventListener('click', (e)=>{ modalImg.src = e.target.src; modal.style.display = 'flex'; });
+    });
+    function closeModal(){ modal.style.display = 'none'; modalImg.src = ''; }
+
+    // ---------- Toast / Cart ----------
+    const toast = document.getElementById('toast');
+    const toastMessage = document.getElementById('toast-message');
+    function showToast(msg='Added to cart!'){ toastMessage.textContent = msg; toast.classList.add('show'); setTimeout(()=>toast.classList.remove('show'), 2600); }
+
+    // Simple add to cart demo
+    function addToCart(itemName){
+      showToast(`${itemName} added to cravings!`);
+    }
+
+    // ---------- Contact Form ----------
+    document.getElementById('contact-form').addEventListener('submit', (e)=>{
+      e.preventDefault();
+      const btn = e.target.querySelector('button');
+      const orig = btn.textContent;
+      btn.textContent = 'Sending...';
+      btn.disabled = true;
+      setTimeout(()=>{ alert('TINKYU SA FEEDBACK TRIPLE B!.'); e.target.reset(); btn.textContent = orig; btn.disabled = false; }, 900);
+    });
+
+    // ---------- Intersection Observer for subtle animations ----------
+    const observer = new IntersectionObserver((entries)=>{
+      entries.forEach(entry=>{
+        if(entry.isIntersecting){
+          entry.target.style.opacity = 1;
+          entry.target.style.transform = 'translateY(0)';
+        }
+      });
+    }, {threshold:0.12});
+    document.querySelectorAll('.menu-card').forEach(card=>{
+      card.style.opacity = 0;
+      card.style.transform = 'translateY(18px)';
+      card.style.transition = 'all 600ms cubic-bezier(.25,.8,.25,1)';
+      observer.observe(card);
+    });
+
+    // ---------- Search logic ----------
+    function setupSearch(inputId, gridId){
+      const input = document.getElementById(inputId);
+      input.addEventListener('input', (e)=>{
+        const term = e.target.value.trim().toLowerCase();
+        const cards = document.querySelectorAll(`#${gridId} .menu-card`);
+        cards.forEach(c=>{
+          const title = (c.getAttribute('data-title') || c.querySelector('h3').textContent).toLowerCase();
+          c.style.display = title.includes(term) ? 'flex' : 'none';
+        });
+      });
+    }
+    setupSearch('search-jollibee','jollibee-grid');
+    setupSearch('search-mcdonalds','mcdonalds-grid');
+    setupSearch('search-manginasal','manginasal-grid');
+
+    // ---------- Map & Geolocation (Leaflet) ----------
+    // Initialize map centered on Manila by default
+    const map = L.map('map', { zoomControl: false }).setView([14.5995, 120.9842], 12);
+    L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {
+      maxZoom: 19, attribution: '© OpenStreetMap'
+    }).addTo(map);
+
+    // Demo/mock locations (you can replace with real data)
+    const locations = [
+      { name: "Jollibee - BGC", lat: 14.5503, lng: 121.0509, brand: 'Jollibee' },
+      { name: "Jollibee - Makati", lat: 14.5547, lng: 121.0244, brand: 'Jollibee' },
+      { name: "McDonald's - High St", lat: 14.5516, lng: 121.0505, brand: "McDonald's" },
+      { name: "Mang Inasal - Market! Market!", lat: 14.5502, lng: 121.0566, brand: 'Mang Inasal' },
+      { name: "McDonald's - Ortigas", lat: 14.5842, lng: 121.0596, brand: "McDonald's" }
+    ];
+
+    // Custom colored markers (small colored circle icons)
+    function createCircleMarker(lat,lng,color){
+      return L.circleMarker([lat,lng], {
+        radius:8, fillColor: color, color:'#fff', weight:1.4, opacity:1, fillOpacity:0.9
+      }).addTo(map);
+    }
+
+    locations.forEach(loc=>{
+      let color = loc.brand.includes('Jollibee') ? '#e84118' : (loc.brand.includes("McDonald's") ? 'var(--mcd)' : '#44bd32');
+      // resolve color var if necessary
+      if(color === 'var(--mcd)'){ color = getComputedStyle(document.documentElement).getPropertyValue('--mcd').trim() || '#fbc531'; }
+      const marker = createCircleMarker(loc.lat, loc.lng, color);
+      marker.bindPopup(`<b>${loc.name}</b><br>${loc.brand}`);
+    });
+
+    // Geolocation button logic
+    const btnLocate = document.getElementById('find-me-btn');
+    btnLocate.addEventListener('click', ()=>{
+      if(!navigator.geolocation){
+        alert('Geolocation is not supported by your browser.');
+        return;
+      }
+      btnLocate.textContent = 'Locating...';
+      btnLocate.disabled = true;
+      navigator.geolocation.getCurrentPosition((pos)=>{
+        const lat = pos.coords.latitude;
+        const lng = pos.coords.longitude;
+        // Fly to location and add marker
+        map.flyTo([lat,lng], 14, {duration:1.2});
+        const me = L.marker([lat,lng]).addTo(map).bindPopup('<b>You are here</b>').openPopup();
+        btnLocate.textContent = '📍 Found You!';
+        setTimeout(()=>{ btnLocate.textContent = '📍 Use My Location'; btnLocate.disabled = false; }, 2200);
+      }, (err)=>{
+        console.error(err);
+        alert('Unable to retrieve your location. Make sure location services are enabled and page has permission.');
+        btnLocate.textContent = '📍 Use My Location';
+        btnLocate.disabled = false;
+      }, { enableHighAccuracy:true, timeout:10000 });
+    });
+
+    // ---------- Accessibility: keyboard close modal ----------
+    document.addEventListener('keydown',(e)=>{
+      if(e.key === 'Escape') closeModal();
+    });
+
+    // Prevent map from capturing scroll on initial view on small screens (nice touch)
+    map.on('focus', ()=>{ map.scrollWheelZoom.enable(); });
+    map.on('blur', ()=>{ map.scrollWheelZoom.disable(); });
+    map.scrollWheelZoom.disable();
+
+  </script>
+</body>
+</html>
